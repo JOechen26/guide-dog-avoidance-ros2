@@ -1,0 +1,38 @@
+# Shared startup parameters. Node names must match the launched node names.
+/base_node:
+  ros__parameters:
+    publish_rate_hz: 20.0
+
+/radar_node:
+  ros__parameters:
+    scan_rate_hz: 10.0
+    sample_count: 61
+    angle_min_rad: -1.0471975512
+    angle_max_rad: 1.0471975512
+    range_min: 0.05
+    range_max: 4.0
+    obstacle_x: 2.8
+    obstacle_y: 0.0
+    obstacle_radius: 0.2
+
+/guide_node:
+  ros__parameters:
+    control_rate_hz: 20.0
+    max_linear_speed: 0.2
+    max_angular_speed: 0.8
+    goal_tolerance: 0.12
+    distance_gain: 0.8
+    heading_gain: 1.5
+    heading_tolerance: 0.15
+
+/mode_node:
+  ros__parameters:
+    initial_mode: 0
+
+/decision_node:
+  ros__parameters:
+    control_rate_hz: 20.0
+    safe_distance: 1.0
+    right_turn_speed: 0.6
+    command_timeout: 0.3
+    front_half_angle_rad: 0.2617993878
