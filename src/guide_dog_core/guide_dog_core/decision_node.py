@@ -4,6 +4,7 @@ import math
 
 import rclpy
 from geometry_msgs.msg import Twist
+from rcl_interfaces.msg import SetParametersResult
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import LaserScan
@@ -20,7 +21,7 @@ class DecisionNode(Node):
         self.declare_parameter('front_half_angle_rad', 0.2617993878)
 
         self.control_rate = float(self.get_parameter('control_rate_hz').value)
-        # Historical C12 version: these three are snapshots, not live values.
+        # Live values; changed by on_parameters without restarting the node.
         self.safe_distance = float(self.get_parameter('safe_distance').value)
         self.right_turn_speed = float(self.get_parameter('right_turn_speed').value)
         self.command_timeout = float(self.get_parameter('command_timeout').value)
@@ -46,6 +47,7 @@ class DecisionNode(Node):
         self.create_subscription(Int32, '/mode', self.on_mode, mode_qos)
         self.create_subscription(
             Twist, '/guide/cmd_vel', self.on_guide_cmd, 10)
+        self.add_on_set_parameters_callback(self.on_parameters)
         self.timer = self.create_timer(1.0 / self.control_rate, self.on_timer)
         self.get_logger().info(
             f'decision_node ready: mode=0, safe_distance={self.safe_distance:.2f} m')
@@ -73,6 +75,27 @@ class DecisionNode(Node):
         self.guide_vx = float(msg.linear.x)
         self.guide_wz = float(msg.angular.z)
         self.last_guide_time = self.get_clock().now()
+
+    def on_parameters(self, params):
+        updates = {}
+        for param in params:
+            if param.name not in ('safe_distance', 'right_turn_speed', 'command_timeout'):
+                continue
+            try:
+                value = float(param.value)
+            except (TypeError, ValueError):
+                return SetParametersResult(
+                    successful=False, reason=f'{param.name} must be numeric')
+            if not math.isfinite(value) or value <= 0.0:
+                return SetParametersResult(
+                    successful=False, reason=f'{param.name} must be greater than zero')
+            updates[param.name] = value
+
+        # Apply only after every requested value passed validation.
+        for name, value in updates.items():
+            setattr(self, name, value)
+            self.get_logger().info(f'{name} updated to {value:.2f}')
+        return SetParametersResult(successful=True)
 
     def on_timer(self):
         now = self.get_clock().now()
