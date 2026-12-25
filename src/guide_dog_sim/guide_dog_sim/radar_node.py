@@ -37,7 +37,6 @@ class RadarNode(Node):
         self.angle_increment = (self.angle_max - self.angle_min) / (self.sample_count - 1)
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
-        self.sensor_pose = None
         self.waiting_reported = False
 
         self.scan_pub = self.create_publisher(LaserScan, '/scan', 10)
@@ -74,13 +73,10 @@ class RadarNode(Node):
         return float('inf')
 
     def publish_scan(self):
-        # Historical C06 version: read the sensor pose only once.
-        if self.sensor_pose is None:
-            self.sensor_pose = self.read_sensor_pose()
-            if self.sensor_pose is None:
-                return
-
-        sx, sy, yaw = self.sensor_pose
+        pose = self.read_sensor_pose()
+        if pose is None:
+            return
+        sx, sy, yaw = pose
         ranges = [self.ray_range(sx, sy, yaw, self.angle_min + i * self.angle_increment)
                   for i in range(self.sample_count)]
         scan = LaserScan()
