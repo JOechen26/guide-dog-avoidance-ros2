@@ -15,13 +15,12 @@ class ModeNode(Node):
         if self.mode not in (0, 1):
             raise ValueError('initial_mode must be 0 or 1')
 
-        # Historical C11 version: volatile durability is not visible to a
-        # transient-local subscriber that joins later. Fixed in C14.
+        # Keep the latest mode for current and late transient-local subscribers.
         qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
             reliability=ReliabilityPolicy.RELIABLE,
-            durability=DurabilityPolicy.VOLATILE)
+            durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.mode_pub = self.create_publisher(Int32, '/mode', qos)
         self.create_service(SetMode, '/set_mode', self.on_set_mode)
         self.publish_mode()
