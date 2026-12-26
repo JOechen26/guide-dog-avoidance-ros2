@@ -94,13 +94,20 @@ class GuideNode(Node):
 
         period = 1.0 / self.control_rate
         while rclpy.ok():
+            if goal_handle.is_cancel_requested:
+                self.stop_robot()
+                goal_handle.canceled()
+                result.success = False
+                result.message = 'goal canceled'
+                self.active_goal = False
+                return result
+
             dx = target_x - self.x
             dy = target_y - self.y
             distance = math.hypot(dx, dy)
 
             if distance <= self.goal_tolerance:
                 self.stop_robot()
-                # Historical C10 version: cancellation is only checked here.
                 if goal_handle.is_cancel_requested:
                     goal_handle.canceled()
                     result.success = False
