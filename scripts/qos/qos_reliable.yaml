@@ -1,0 +1,5 @@
+/qos_probe:
+  reliability: reliable
+  durability: volatile
+  history: keep_last
+  depth: 1000
